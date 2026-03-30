@@ -1,0 +1,45 @@
+{
+    "generator_class": "mask_Gan_VAE",
+    "generator_hparams": {
+        "filter_chn": 8,
+        "latent_dim": 3,
+        "activation_fn": "silu"
+    },
+    "optimizer_hparams_generator": {
+        "optimizer": "adam",
+        "learning_rate": 0.002,
+        "learning_schedule": "warmup_cosine_decay",
+        "warmup_steps": 100,
+        "end_value": 0.0001,
+        "gradient_clip": 1.0
+    },
+    "discriminator_class": "Discriminator",
+    "discriminator_hparams": {
+        "filter_chn": 3,
+        "activation_fn": "leaky_relu"
+    },
+    "optimizer_hparams_discriminator": {
+        "optimizer": "adam",
+        "learning_rate": 5e-07,
+        "learning_schedule": "warmup_cosine_decay",
+        "warmup_steps": 100,
+        "end_value": 0.001,
+        "gradient_clip": 1.0
+    },
+    "logger_params": {
+        "log_dir": "/lustre/fsn1/projects/rech/brp/ume68kh/Cylinder_ViV/MaskAutoencoder/pretrained_models/checkpoints_mask_gan_vae/ns_ablation/2e-1/"
+    },
+    "loss_params": {
+        "lambda_adv": 0.2,
+        "update_gen_every_n_steps": 1,
+        "update_disc_every_n_steps": 5,
+        "beta_schedule": "cyclic_linear",
+        "beta_params": {
+            "start_value": 0.0,
+            "end_value": 0.0001,
+            "n_cycles": 2
+        }
+    },
+    "check_val_every_n_epoch": 20,
+    "seed": 42
+}

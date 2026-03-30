@@ -1,0 +1,165 @@
+# ViVaLDy inference pipeline — central configuration file
+# =========================================================
+# This is the single file a new user needs to edit before running the pipeline.
+# Run the full pipeline with:
+#   python generate_data.py --config configs/run.yaml --stage all
+#
+# Run training with:
+#   python train_maskGanVae.py --config configs/run.yaml
+#   python train_transformer.py --config configs/run.yaml
+
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+paths:
+  # Absolute path to the directory where this repository was cloned.
+  # All other relative paths in the code are resolved from here.
+  working_directory: "/path/to/Main"
+
+  # Directory where results (trajectories, reconstructions, plots) are written.
+  save_directory: "/path/to/results"
+
+  # Root of the PIV dataset (must contain train/ and test/ sub-directories).
+  flow_data_root: "/path/to/dataset/flow_fields"
+
+  # Full path to the flow field .npz files used for testing.
+  flow_data_dir: "/path/to/dataset/flow_fields/test"
+
+  # A single reference .npz file from the training split.
+  # Used to initialise the VAE-GAN model shape before loading weights.
+  sample_file: "/path/to/dataset/flow_fields/train/reduced_velocity_0432.npz"
+
+  # Directory containing the pre-processed transformer input files
+  # (*.npz files with keys: y_cyl, latents, scaler_*).
+  # These files are provided with the dataset (see Data Availability in README).
+  gpt_inputs_dir: "/path/to/gpt_inputs/test"
+
+
+# ---------------------------------------------------------------------------
+# Transformer hyper-parameters
+# ---------------------------------------------------------------------------
+transformer:
+  block_size: 64       # Sequence length T (time steps processed per forward pass)
+  n_embd: 36           # Embedding dimension; must be divisible by n_head
+  n_head: 6            # Number of self-attention heads
+  n_layer: 6           # Number of stacked transformer blocks
+  dropout_rate: 0.2    # Dropout probability (applied only during training)
+  use_bias: true       # Include additive bias in linear layers
+
+
+# ---------------------------------------------------------------------------
+# VAE-GAN (masked generator) hyper-parameters
+# ---------------------------------------------------------------------------
+vae_gan:
+  filter_chn: 8          # Base channel count in the convolutional encoder/decoder
+  latent_dim: 3          # Dimensionality of the latent space
+  activation_fn: "silu"  # Activation function for generator layers
+
+
+# ---------------------------------------------------------------------------
+# Discriminator hyper-parameters (training only)
+# ---------------------------------------------------------------------------
+discriminator:
+  filter_chn: 3             # Base channel count in the discriminator convolutions
+  activation_fn: "leaky_relu"
+
+
+# ---------------------------------------------------------------------------
+# Physical / experimental parameters
+# ---------------------------------------------------------------------------
+physics:
+  nat_freq: 0.421    # [Hz]  Strouhal / natural frequency of the cylinder in VIV
+  sampl_freq: 10     # [Hz]  PIV acquisition / temporal sampling frequency
+  n_time_steps: 960  # [-]   Number of consecutive snapshots used per test case
+  diameter: 0.05     # [m]   Cylinder outer diameter (used to normalise displacements)
+  frame_index_plot: 100   # [-]  Snapshot index chosen for single-frame flow plots
+  y_slice_start: 4        # [-]  First valid row of the PIV grid (trim top padding)
+  y_slice_end: 196        # [-]  Last valid row of the PIV grid (trim bottom padding)
+
+
+# ---------------------------------------------------------------------------
+# Decoder geometry
+# ---------------------------------------------------------------------------
+decoder:
+  shape: [24, 52]    # [H, W] Feature-map spatial size fed into the CNN decoder
+  crop_height: 192   # [pixels]  CenterCrop height applied to raw flow fields
+  crop_width: 416    # [pixels]  CenterCrop width applied to raw flow fields
+
+
+# ---------------------------------------------------------------------------
+# Plot flags
+# ---------------------------------------------------------------------------
+plot:
+  signals: true   # Save latent-trajectory comparison plots (PDF) for each case
+  fields: true    # Save flow-field contour plots (PDF) for each case
+
+
+# ---------------------------------------------------------------------------
+# Training — optimiser (generator / VAE)
+# ---------------------------------------------------------------------------
+optimizer_generator:
+  optimizer: "adam"
+  learning_rate: 0.002          # Peak learning rate
+  learning_schedule: "warmup_cosine_decay"
+  warmup_steps: 100             # Steps over which LR ramps from 0 to peak
+  end_value: 1.0e-4             # Final LR as a fraction of peak (cosine tail)
+  gradient_clip: 1.0            # Global gradient-norm clip value
+
+
+# ---------------------------------------------------------------------------
+# Training — optimiser (discriminator)
+# ---------------------------------------------------------------------------
+optimizer_discriminator:
+  optimizer: "adam"
+  learning_rate: 2.0e-4
+  learning_schedule: "warmup_cosine_decay"
+  warmup_steps: 100
+  end_value: 1.0e-3
+  gradient_clip: 1.0
+
+
+# ---------------------------------------------------------------------------
+# Training — optimiser (transformer)
+# ---------------------------------------------------------------------------
+optimizer_transformer:
+  optimizer: "adam"
+  learning_rate: 3.0e-4
+  learning_schedule: "warmup_cosine_decay"
+  warmup_steps: 1000
+  end_value: 1.0e-4
+  gradient_clip: 1.0
+
+
+# ---------------------------------------------------------------------------
+# Training — loss / schedule (VAE-GAN)
+# ---------------------------------------------------------------------------
+loss:
+  lambda_adv: 0.2               # Weight of the adversarial term in generator loss
+  update_gen_every_n_steps: 1   # How often (in epochs) the generator is updated
+  update_disc_every_n_steps: 5  # How often (in epochs) the discriminator is updated
+  beta_schedule: "cyclic_linear"
+  beta_start: 0.0               # Initial KL-divergence weight
+  beta_end: 0.001               # Maximum KL-divergence weight
+  beta_n_cycles: 2              # Number of linear warm-up cycles
+
+
+# ---------------------------------------------------------------------------
+# Training — general
+# ---------------------------------------------------------------------------
+training:
+  seed: 42              # Global random seed for JAX PRNG
+  epochs_vae_gan: 2000  # Training epochs for the VAE-GAN model
+  epochs_vae: 1000      # Training epochs for the plain VAE model
+  epochs_transformer: 10000  # Training epochs for the transformer
+  batch_size: 32        # Mini-batch size (images or sequences per step)
+  workers: 3            # DataLoader worker processes
+  check_val_every_n_epoch_vae: 20    # Validation frequency for VAE / VAE-GAN
+  check_val_every_n_epoch_transf: 100  # Validation frequency for transformer
+
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+logging:
+  level: "INFO"   # DEBUG | INFO | WARNING | ERROR

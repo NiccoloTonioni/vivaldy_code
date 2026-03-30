@@ -1,0 +1,37 @@
+# ViVaLDy — Python dependencies
+# ================================
+# Install with:
+#   pip install -r requirements.txt
+#
+# JAX GPU note: the jax[cuda12] extra targets CUDA 12.x.
+# For CUDA 11.x use jax[cuda11_pip] and adjust the torch index URL below.
+# See https://jax.readthedocs.io/en/latest/installation.html for other backends.
+#
+# Versions below reflect the environment in which the models were trained and
+# tested (Python 3.10). Pinned where necessary for reproducibility.
+
+# --- Numerics / deep learning ---
+numpy>=1.24,<2.0
+jax[cuda12]>=0.4.1           # JAX with CUDA 12 GPU support
+flax>=0.7.0                  # Linen neural-network library for JAX
+optax>=0.1.7                 # Gradient transformations / optimisers for JAX
+
+# --- PyTorch (data loading and TensorBoard logging) ---
+# Install the CUDA-enabled wheel matching your driver; CPU-only shown here as
+# the minimal requirement. Replace with the correct index URL for GPU support:
+#   --extra-index-url https://download.pytorch.org/whl/cu121
+torch>=2.0.0
+torchvision>=0.15.0
+
+# --- Visualisation ---
+matplotlib>=3.7.0
+cmcrameri>=1.4               # Scientific colormaps (e.g. cm.vik for flow fields)
+
+# --- Data / statistics ---
+scipy>=1.10.0                # wasserstein_distance in loss_functions.py
+
+# --- Config ---
+pyyaml>=6.0                  # Load configs/run.yaml
+
+# --- TensorBoard (training monitoring) ---
+tensorboard>=2.13.0

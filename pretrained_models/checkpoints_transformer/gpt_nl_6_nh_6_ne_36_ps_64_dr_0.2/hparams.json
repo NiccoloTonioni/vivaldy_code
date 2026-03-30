@@ -1,0 +1,24 @@
+{
+    "model_class": "TrajctoryTransformer",
+    "model_hparams": {
+        "block_size": 64,
+        "n_embd": 36,
+        "n_head": 6,
+        "n_layer": 6,
+        "dropout_rate": 0.2,
+        "use_bias": false
+    },
+    "optimizer_hparams": {
+        "optimizer": "adam",
+        "learning_rate": 0.0003,
+        "learning_schedule": "warmup_cosine_decay",
+        "warmup_steps": 1000,
+        "end_value": 0.0001,
+        "gradient_clip": 1.0
+    },
+    "logger_params": {
+        "log_dir": "/lustre/fsn1/projects/rech/brp/ume68kh/Cylinder_ViV/TrajectoryTransformer/pretrained_models/checkpoints_transformer/large"
+    },
+    "check_val_every_n_epoch": 100,
+    "seed": 42
+}
